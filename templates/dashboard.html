@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>School Analytics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>body { font-family: 'Inter', sans-serif; background-color: #F8FAFC; }</style>
+</head>
+<body class="p-6">
+
+    <div class="max-w-6xl mx-auto flex justify-between items-center mb-8 bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+        <div class="flex items-center gap-3">
+            <span class="text-2xl">🎓</span>
+            <div>
+                <h1 class="font-bold text-gray-800">School Performance System</h1>
+                <p class="text-xs text-gray-500 uppercase tracking-wider">{{ role }} ACCESS</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <span class="font-semibold text-gray-700">{{ name }}</span>
+            <a href="/logout" class="px-4 py-2 bg-red-50 text-red-600 rounded-lg text-sm font-bold hover:bg-red-100">Logout</a>
+        </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto">
+
+        {% if role == 'principal' %}
+        <div class="space-y-6">
+            <h2 class="text-xl font-bold text-gray-800">🏫 School-Wide Analysis</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <p class="text-gray-500 text-sm font-medium">Total Students</p>
+                    <p class="text-4xl font-bold text-gray-800 mt-2">{{ stats.total }}</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <p class="text-gray-500 text-sm font-medium">Average GPA/Grade</p>
+                    <p class="text-4xl font-bold text-blue-600 mt-2">{{ stats.avg_grade }}</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <p class="text-gray-500 text-sm font-medium">At-Risk Students</p>
+                    <p class="text-4xl font-bold text-red-500 mt-2">{{ stats.at_risk }}</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-8 rounded-xl shadow-sm border border-gray-100">
+                <h3 class="font-bold text-gray-700 mb-6">Performance Distribution</h3>
+                <div class="h-80">
+                    <canvas id="principalChart"></canvas>
+                </div>
+            </div>
+            
+            <script>
+                new Chart(document.getElementById('principalChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: ['Safe Zone', 'At Risk'],
+                        datasets: [{
+                            label: 'Number of Students',
+                            data: [{{ stats.total - stats.at_risk }}, {{ stats.at_risk }}],
+                            backgroundColor: ['#3B82F6', '#EF4444'],
+                            borderRadius: 8
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            </script>
+        </div>
+        {% endif %}
+
+        {% if role == 'student' %}
+        <div class="flex flex-col md:flex-row gap-8">
+            <div class="w-full md:w-1/2 bg-white p-8 rounded-xl shadow-sm border border-gray-100">
+                <h2 class="text-xl font-bold text-gray-800 mb-1">My Performance Predictor</h2>
+                <p class="text-gray-400 text-sm mb-6">Enter your details to check your standing.</p>
+                
+                <form action="/predict" method="POST" class="space-y-4">
+                    <div><label class="text-sm font-bold text-gray-600">Study Hours</label><input type="number" step="0.1" name="study" class="w-full p-3 bg-gray-50 border rounded-lg" required></div>
+                    <div><label class="text-sm font-bold text-gray-600">Attendance %</label><input type="number" name="attendance" class="w-full p-3 bg-gray-50 border rounded-lg" required></div>
+                    <div><label class="text-sm font-bold text-gray-600">Previous Marks</label><input type="number" name="prev_marks" class="w-full p-3 bg-gray-50 border rounded-lg" required></div>
+                    <div><label class="text-sm font-bold text-gray-600">Sleep Hours</label><input type="number" step="0.1" name="sleep" class="w-full p-3 bg-gray-50 border rounded-lg" required></div>
+                    <div><label class="text-sm font-bold text-gray-600">Assignments (0-10)</label><input type="number" name="assignments" class="w-full p-3 bg-gray-50 border rounded-lg" required></div>
+                    <button class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-lg mt-2">Predict My Grade</button>
+                </form>
+            </div>
+
+            <div class="w-full md:w-1/2">
+                {% if prediction %}
+                <div class="bg-white p-8 rounded-xl shadow-lg border border-indigo-50 text-center">
+                    <h3 class="text-gray-500 uppercase text-xs font-bold tracking-widest mb-4">Predicted Results</h3>
+                    <div class="text-6xl font-black text-indigo-600 mb-2">{{ prediction.grade }}<span class="text-2xl text-gray-300">/100</span></div>
+                    
+                    <span class="inline-block px-4 py-2 rounded-full font-bold text-sm {{ prediction.risk_color }}">
+                        {{ prediction.risk }}
+                    </span>
+                    <p class="text-gray-400 text-sm mt-6">This prediction is based on your input data.</p>
+                </div>
+                {% else %}
+                <div class="h-full flex items-center justify-center border-2 border-dashed border-gray-200 rounded-xl">
+                    <p class="text-gray-400 font-medium">Result will appear here...</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if role == 'teacher' %}
+        <div class="max-w-2xl mx-auto">
+            <div class="bg-white p-8 rounded-xl shadow-sm border border-gray-100">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-xl font-bold text-gray-800">📂 Update Dataset</h2>
+                    <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-bold">Authorized</span>
+                </div>
+                
+                {% if success_msg %}
+                <div class="bg-green-50 border border-green-200 text-green-700 p-4 rounded-lg mb-6 flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    {{ success_msg }}
+                </div>
+                {% endif %}
+
+                <p class="text-gray-500 text-sm mb-6">Add a new student record to the main database. This will update the Principal's analytics.</p>
+
+                <form action="/add_data" method="POST" class="grid grid-cols-2 gap-4">
+                    <div><label class="text-xs font-bold text-gray-500 uppercase">Study Hours</label><input type="number" step="0.1" name="study" class="w-full p-3 bg-gray-50 border rounded-lg" required></div>
+                    <div><label class="text-xs font-bold text-gray-500 uppercase">Attendance %</label><input type="number" name="attendance" class="w-full p-3 bg-gray-50 border rounded-lg" required></div>
+                    <div><label class="text-xs font-bold text-gray-500 uppercase">Previous Marks</label><input type="number" name="prev_marks" class="w-full p-3 bg-gray-50 border rounded-lg" required></div>
+                    <div><label class="text-xs font-bold text-gray-500 uppercase">Sleep Hours</label><input type="number" step="0.1" name="sleep" class="w-full p-3 bg-gray-50 border rounded-lg" required></div>
+                    <div class="col-span-2"><label class="text-xs font-bold text-gray-500 uppercase">Assignments</label><input type="number" name="assignments" class="w-full p-3 bg-gray-50 border rounded-lg" required></div>
+                    
+                    <button class="col-span-2 bg-gray-800 hover:bg-black text-white font-bold py-3 rounded-lg mt-4 flex justify-center items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        Save to Database
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+</body>
+</html>
